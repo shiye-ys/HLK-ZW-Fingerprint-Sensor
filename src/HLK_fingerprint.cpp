@@ -28,6 +28,8 @@
 #define INS_HISPEEDSEARCH  0x1B
 #define INS_TEMPLATECOUNT  0x1D
 #define INS_READ_INDEX     0x1F
+#define INS_WRITENOTE      0x18
+#define INS_READNOTE       0x19
 #define INS_GETCHIPSN      0x34
 #define INS_AURALEDCONFIG  0x3C
 #define INS_READINFPAGE    0x16
@@ -547,6 +549,32 @@ bool FingerprintModule::importTemplate(uint16_t id, const uint8_t *buf, uint16_t
     // Send template data stream then store
     _sendStream(buf, len, 128);
     return storeTemplate(1, id);
+}
+
+// ─── User notepad ─────────────────────────────────────────────────────────────
+
+// PS_WriteNotepad (0x18): write 32 bytes of user data into one of the 16
+// notepad pages. The module reserves 512 bytes of flash for the user; each
+// page is erased and rewritten as a unit, so a record spanning several pages
+// is NOT written atomically. Confirm code 0x1C means the page number is
+// out of range.
+bool FingerprintModule::writeNotepad(uint8_t page, const uint8_t *data) {
+    uint8_t p[33];
+    p[0] = page;
+    memcpy(p + 1, data, 32);
+    uint8_t dout[4];
+    uint8_t dlen = 0;
+    return _sendRecv(INS_WRITENOTE, p, 33, dout, dlen) == 0x00;
+}
+
+// PS_ReadNotepad (0x19): read one notepad page back.
+bool FingerprintModule::readNotepad(uint8_t page, uint8_t *data) {
+    uint8_t p[1] = { page };
+    uint8_t dout[32];
+    uint8_t dlen = 0;
+    if (_sendRecv(INS_READNOTE, p, 1, dout, dlen) != 0x00 || dlen < 32) return false;
+    memcpy(data, dout, 32);
+    return true;
 }
 
 // ─── Device info page ─────────────────────────────────────────────────────────

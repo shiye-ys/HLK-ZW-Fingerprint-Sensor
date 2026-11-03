@@ -144,6 +144,19 @@ public:
 
     // ── Device info ───────────────────────────────────────────────────────────
 
+    // ── User notepad ──────────────────────────────────────────────────────────
+    //
+    // The module reserves 512 bytes of its flash for user data ("notepad"):
+    // 16 pages of 32 bytes. Each page is erased and rewritten as a unit, so a
+    // record spanning several pages is NOT atomic — write it so that an
+    // interrupted write is detected (e.g. a checksum or tag over the whole
+    // record) and the page holding that check is written last.
+    //
+    // data must point to exactly 32 bytes. Confirm code 0x1C means the page
+    // number is out of range.
+    bool writeNotepad(uint8_t page, const uint8_t *data);
+    bool readNotepad(uint8_t page, uint8_t *data);
+
     // Read the chip's unique serial number (PS_GetChipSN 0x34).
     // out receives the 8 random bytes that identify this module:
     // the reply is 32 bytes — [0..7] fixed header 55 55 AA AA 55 55 AA AA,
