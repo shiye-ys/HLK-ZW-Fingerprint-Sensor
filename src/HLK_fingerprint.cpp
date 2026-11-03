@@ -28,6 +28,7 @@
 #define INS_HISPEEDSEARCH  0x1B
 #define INS_TEMPLATECOUNT  0x1D
 #define INS_READ_INDEX     0x1F
+#define INS_GETCHIPSN      0x34
 #define INS_AURALEDCONFIG  0x3C
 #define INS_READINFPAGE    0x16
 #define INS_LEDON          0x50
@@ -231,7 +232,14 @@ FingerprintModule::FingerprintModule(HardwareSerial &serial,
 bool FingerprintModule::begin(uint32_t baud) {
     if (_touchPin >= 0) pinMode(_touchPin, INPUT);
     if (_pwrPin   >= 0) pinMode(_pwrPin, OUTPUT);
+    // AVR/SAM 的 HardwareSerial 只有 begin(baud) / begin(baud, config)，
+    // 带 pin 参数的重载只有 ESP32/Teensy 才有。AVR 上 UART 引脚是硬件固定的
+    // （Leonardo 的 Serial1 = D0/D1），所以不传 pin 即可。
+#if defined(__AVR__) || defined(ARDUINO_ARCH_SAM)
+    _serial.begin(baud, SERIAL_8N1);
+#else
     _serial.begin(baud, SERIAL_8N1, _rxPin, _txPin);
+#endif
     delay(200);
     if (!verifyPassword(0)) return false;
     // Auto-detect capacity; fall back to default (50) if readSysParam not supported.
@@ -542,6 +550,20 @@ bool FingerprintModule::importTemplate(uint16_t id, const uint8_t *buf, uint16_t
 }
 
 // ─── Device info page ─────────────────────────────────────────────────────────
+
+// PS_GetChipSN (0x34): the module's unique serial number. The reply body is
+// 确认字 + 32 bytes: [0..7] fixed header 55 55 AA AA 55 55 AA AA,
+// [8..9] sensor model, [10..17] 8 random bytes unique to this module,
+// [18..31] zero padding. Those 8 random bytes are what identifies a module.
+bool FingerprintModule::getChipId(uint8_t *out) {
+    uint8_t p[1] = { 0x00 };  // 预留参数
+    uint8_t dout[32];
+    uint8_t dlen = 0;
+    if (_sendRecv(INS_GETCHIPSN, p, 1, dout, dlen) != 0x00 || dlen < 18) return false;
+    if (dout[0] != 0x55 || dout[1] != 0x55 || dout[2] != 0xAA || dout[3] != 0xAA) return false;
+    memcpy(out, dout + 10, 8);
+    return true;
+}
 
 // PS_ReadINFpage (0x16): read the 512-byte flash information page, then scan
 // for four consecutive 8-byte ASCII fields (ProductSN, SoftwareVersion,

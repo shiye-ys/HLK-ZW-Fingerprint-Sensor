@@ -144,6 +144,13 @@ public:
 
     // ── Device info ───────────────────────────────────────────────────────────
 
+    // Read the chip's unique serial number (PS_GetChipSN 0x34).
+    // out receives the 8 random bytes that identify this module:
+    // the reply is 32 bytes — [0..7] fixed header 55 55 AA AA 55 55 AA AA,
+    // [8..9] sensor model, [10..17] 8 random bytes (unique per module),
+    // [18..31] zero padding. Returns false on comm error or a malformed reply.
+    bool getChipId(uint8_t *out);
+
     // Read the 512-byte flash info page (PS_ReadINFpage 0x16).
     // Each output buffer must be at least 9 bytes (8 chars + null terminator).
     // Pass nullptr for fields you don't need.
