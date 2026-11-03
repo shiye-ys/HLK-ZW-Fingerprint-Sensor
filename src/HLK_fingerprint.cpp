@@ -231,7 +231,7 @@ FingerprintModule::FingerprintModule(HardwareSerial &serial,
     : _serial(serial), _rxPin(rxPin), _txPin(txPin),
       _touchPin(touchPin), _pwrPin(pwrPin) {}
 
-bool FingerprintModule::begin(uint32_t baud) {
+bool FingerprintModule::begin(uint32_t baud, uint32_t password) {
     if (_touchPin >= 0) pinMode(_touchPin, INPUT);
     if (_pwrPin   >= 0) pinMode(_pwrPin, OUTPUT);
     // AVR/SAM 的 HardwareSerial 只有 begin(baud) / begin(baud, config)，
@@ -243,7 +243,7 @@ bool FingerprintModule::begin(uint32_t baud) {
     _serial.begin(baud, SERIAL_8N1, _rxPin, _txPin);
 #endif
     delay(200);
-    if (!verifyPassword(0)) return false;
+    if (!verifyPassword(password)) return false;
     // Auto-detect capacity; fall back to default (50) if readSysParam not supported.
     uint16_t cap = 0;
     if (readSysParam(&cap) && cap > 0) _capacity = cap;

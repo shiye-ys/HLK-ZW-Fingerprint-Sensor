@@ -76,7 +76,12 @@ public:
                       int pwrPin   = -1);  // VCC enable GPIO; -1 if always-on
 
     // Start serial, configure pins, wait 200 ms, verify password.
-    bool begin(uint32_t baud = 57600);
+    // password: the module's handshake password (0 = the factory default, which
+    // needs no verification). Once a non-zero password is set on the module,
+    // every other command is rejected until PS_VfyPwd has succeeded, so pass
+    // the right one here — or verify it yourself and treat a false return
+    // as "the module did not answer" only.
+    bool begin(uint32_t baud = 57600, uint32_t password = 0);
     void powerOn();    // assert pwrPin HIGH, wait 200 ms
     void powerOff();   // assert pwrPin LOW  (V_SENSOR stays powered)
 
